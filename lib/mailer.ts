@@ -2,6 +2,18 @@ import 'server-only'
 
 type SendResult = { ok: true } | { ok: false; error: string }
 
+const DEFAULT_SENDER = 'v0 <onboarding@resend.dev>'
+const SENDER_PATTERN = /^(?:[^<>]+<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/
+
+function resolveSender() {
+  const configured = process.env.RESEND_FROM_EMAIL?.trim()
+  if (configured && SENDER_PATTERN.test(configured)) return configured
+  if (configured) {
+    console.warn(`[otp] RESEND_FROM_EMAIL is not a valid sender; falling back to ${DEFAULT_SENDER}.`)
+  }
+  return DEFAULT_SENDER
+}
+
 export async function sendOtpEmail(to: string, code: string): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
@@ -9,7 +21,7 @@ export async function sendOtpEmail(to: string, code: string): Promise<SendResult
     return { ok: false, error: 'Email delivery is not configured yet. Please try again later.' }
   }
 
-  const from = process.env.RESEND_FROM_EMAIL ?? 'v0 <onboarding@resend.dev>'
+  const from = resolveSender()
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`
 
   try {
