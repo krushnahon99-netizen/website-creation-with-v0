@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth'
 import { hasCompletedOnboarding } from '@/lib/onboarding'
 import { V0LogoBadge } from '@/components/v0-logo'
 import { VerifyEmailForm } from '@/components/auth/verify-email-form'
+import { SignOutLink } from '@/components/auth/sign-out-link'
 
 export const metadata = { title: 'Verify your email — v0' }
 
@@ -52,6 +53,12 @@ export default async function VerifyEmailPage({
               initialNotice={unverifiedSessionEmail ? 'Press Resend to get a verification code.' : undefined}
             />
           </div>
+
+          {unverifiedSessionEmail && (
+            <div className="mt-8">
+              <SignOutLink email={unverifiedSessionEmail} />
+            </div>
+          )}
         </div>
       </main>
     </div>
