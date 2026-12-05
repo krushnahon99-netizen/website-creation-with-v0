@@ -6,6 +6,9 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('emailVerified').notNull().default(false),
   image: text('image'),
+  phoneNumber: text('phoneNumber').unique(),
+  phoneNumberVerified: boolean('phoneNumberVerified').notNull().default(false),
+  phoneStepSkippedAt: timestamp('phoneStepSkippedAt'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })
