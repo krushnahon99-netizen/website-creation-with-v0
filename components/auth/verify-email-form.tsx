@@ -2,27 +2,26 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { OtpInput } from './otp-input'
 
 type VerifyEmailFormProps = {
   email: string
-  initialDevCode?: string
+  initialError?: string
   initialCooldown?: number
 }
 
 export function VerifyEmailForm({
   email,
-  initialDevCode,
+  initialError,
   initialCooldown = 0,
 }: VerifyEmailFormProps) {
   const router = useRouter()
   const errorId = useId()
   const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError ?? null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [devCode, setDevCode] = useState<string | undefined>(initialDevCode)
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
@@ -73,7 +72,6 @@ export function VerifyEmailForm({
     const data = (await res.json().catch(() => null)) as {
       error?: string
       cooldownSeconds?: number
-      devCode?: string
       alreadyVerified?: boolean
     } | null
 
@@ -91,9 +89,9 @@ export function VerifyEmailForm({
       return
     }
 
-    if (data?.devCode) setDevCode(data.devCode)
-    setCooldown(30)
-    setNotice('A new 6-digit code has been sent.')
+    setCode('')
+    setCooldown(data?.cooldownSeconds ?? 30)
+    setNotice(`A new code was sent to ${email}.`)
   }
 
   async function handleChangeEmail() {
@@ -115,28 +113,6 @@ export function VerifyEmailForm({
           Change
         </button>
       </div>
-
-      {devCode && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-2 rounded-lg border border-hairline bg-secondary/70 px-3 py-2 text-xs text-muted-foreground"
-        >
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
-            Preview code: <strong className="font-mono text-sm text-foreground">{devCode}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setCode(devCode)
-              setError(null)
-            }}
-            className="shrink-0 font-medium text-link hover:underline"
-          >
-            Auto-fill
-          </button>
-        </div>
-      )}
 
       <form onSubmit={handleVerify} noValidate className="flex flex-col gap-4">
         <OtpInput
