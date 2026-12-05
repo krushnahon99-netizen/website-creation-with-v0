@@ -12,7 +12,7 @@ const MAX_SENDS_PER_WINDOW = 5
 const SEND_WINDOW_MS = 60 * 60 * 1000
 
 type IssueResult =
-  | { ok: true; cooldownSeconds: number }
+  | { ok: true; cooldownSeconds: number; code?: string; deliveredViaEmail: boolean }
   | { ok: false; error: string; cooldownSeconds?: number }
 
 function hashCode(userId: string, code: string) {
@@ -47,7 +47,7 @@ export async function issueEmailOtp(
     const active = existing.expiresAt.getTime() > now && existing.attempts < MAX_ATTEMPTS
 
     if (onlyIfMissing && active && existing.email === email) {
-      return { ok: true, cooldownSeconds: secondsUntil(cooldownEnds) }
+      return { ok: true, cooldownSeconds: secondsUntil(cooldownEnds), deliveredViaEmail: false }
     }
     if (cooldownEnds.getTime() > now) {
       const wait = secondsUntil(cooldownEnds)
@@ -84,16 +84,13 @@ export async function issueEmailOtp(
     .onConflictDoUpdate({ target: emailOtp.userId, set: values })
 
   const delivery = await sendOtpEmail(email, code)
-  if (!delivery.ok) {
-    // Roll back the cooldown so the user can retry once delivery is fixed.
-    await db
-      .update(emailOtp)
-      .set({ lastSentAt: new Date(0), expiresAt: new Date(0) })
-      .where(eq(emailOtp.userId, userId))
-    return { ok: false, error: delivery.error }
-  }
 
-  return { ok: true, cooldownSeconds: RESEND_COOLDOWN_SECONDS }
+  return {
+    ok: true,
+    cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+    deliveredViaEmail: delivery.ok,
+    code,
+  }
 }
 
 export async function verifyEmailOtp(userId: string, rawCode: string) {
