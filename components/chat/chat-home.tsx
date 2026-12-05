@@ -40,7 +40,7 @@ export function ChatHome() {
 
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="mt-4 flex w-full max-w-[690px] flex-col rounded-xl border border-input bg-card px-3 pt-3 pb-3 transition-shadow focus-within:ring-4 focus-within:ring-[#e5e5e5]"
+          className="mt-4 flex w-full max-w-[690px] flex-col rounded-xl border border-input bg-card px-3 pt-3 pb-3 transition-shadow focus-within:ring-4 focus-within:ring-ring/25"
         >
           <label htmlFor="prompt" className="sr-only">
             Ask v0 to build
@@ -51,7 +51,7 @@ export function ChatHome() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask v0 to build..."
-            className="min-h-[54px] w-full resize-none bg-transparent px-1 text-sm leading-5 text-foreground placeholder:text-[#8f8f8f] outline-none"
+            className="min-h-[54px] w-full resize-none bg-transparent px-1 text-sm leading-5 text-foreground placeholder:text-subtle outline-none"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
@@ -83,7 +83,7 @@ export function ChatHome() {
                 type="submit"
                 aria-label="Send message"
                 disabled={!prompt.trim()}
-                className="flex size-7 items-center justify-center rounded-md border border-black/[0.08] bg-primary text-primary-foreground transition-colors disabled:bg-secondary disabled:text-[#c9c9c9]"
+                className="flex size-7 items-center justify-center rounded-md border border-hairline bg-primary text-primary-foreground transition-colors disabled:bg-secondary disabled:text-subtle"
               >
                 <ArrowUp className="size-4" aria-hidden="true" />
               </button>
@@ -97,7 +97,7 @@ export function ChatHome() {
               <button
                 type="button"
                 onClick={() => setPrompt(text)}
-                className="flex h-8 items-center gap-2 rounded-full border border-black/[0.08] bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex h-8 items-center gap-2 rounded-full border border-hairline bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <Icon className="size-4" aria-hidden="true" />
                 {label}
@@ -108,7 +108,7 @@ export function ChatHome() {
             <button
               type="button"
               aria-label="More suggestions"
-              className="flex size-8 items-center justify-center rounded-full border border-black/[0.08] bg-card text-muted-foreground hover:bg-secondary"
+              className="flex size-8 items-center justify-center rounded-full border border-hairline bg-card text-muted-foreground hover:bg-secondary"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
             </button>

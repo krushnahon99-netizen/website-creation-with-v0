@@ -23,7 +23,7 @@ export function OnboardingForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mx-auto flex h-10 w-full max-w-80 items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-colors hover:bg-[#383838] disabled:opacity-60"
+        className="mx-auto flex h-10 w-full max-w-80 items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-60"
       >
         {pending ? 'Saving...' : 'Continue'}
       </button>
@@ -47,7 +47,7 @@ function OptionGroup({
         {options.map((option) => (
           <label key={option.value} className="cursor-pointer">
             <input type="radio" name={name} value={option.value} required className="peer sr-only" />
-            <span className="flex h-8 items-center rounded-full border border-black/[0.08] bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-[#e5e5e5]">
+            <span className="flex h-8 items-center rounded-full border border-hairline bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-4 peer-focus-visible:ring-ring/25">
               {option.label}
             </span>
           </label>

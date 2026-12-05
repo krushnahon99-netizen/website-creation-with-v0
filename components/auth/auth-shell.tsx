@@ -20,7 +20,7 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <main className="flex flex-1 flex-col items-center px-6 pt-9 pb-12">
+      <main className="flex flex-1 flex-col items-center px-6 pt-0 pb-12 sm:pt-9">
         <div className="flex w-full max-w-80 flex-col items-center">
           <Link href="/" aria-label="v0 home" className="rounded-full">
             <V0LogoBadge className="size-20" />

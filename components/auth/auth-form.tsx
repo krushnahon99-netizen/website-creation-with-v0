@@ -9,11 +9,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD = 8
 
 const inputClass =
-  'h-10 w-full rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-[#8f8f8f] outline-none transition-shadow focus-visible:border-[#8f8f8f] focus-visible:ring-4 focus-visible:ring-[#e5e5e5] aria-invalid:border-destructive aria-invalid:ring-destructive/15'
+  'h-10 w-full rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-subtle outline-none transition-shadow focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/15'
 const primaryButton =
-  'flex h-10 w-full items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-colors hover:bg-[#383838] disabled:opacity-60'
+  'flex h-10 w-full items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-60'
 const socialButton =
-  'flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-card text-base font-medium text-foreground shadow-[0_0_0_1px_#ebebeb] transition-colors hover:bg-secondary'
+  'flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-card text-base font-medium text-foreground shadow-[0_0_0_1px_var(--hairline)] transition-colors hover:bg-secondary'
 
 const providers = [
   { name: 'Google', icon: null },
@@ -83,7 +83,7 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
   if (step === 'details') {
     return (
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-        <div className="flex h-10 items-center justify-between gap-3 rounded-md bg-card px-3 shadow-[0_0_0_1px_#ebebeb]">
+        <div className="flex h-10 items-center justify-between gap-3 rounded-md bg-card px-3 shadow-[0_0_0_1px_var(--hairline)]">
           <span className="truncate text-sm">{email}</span>
           <button
             type="button"
@@ -176,7 +176,7 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
           >
             {icon ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={icon} alt="" className="size-5" />
+              <img src={icon} alt="" className="size-5 invert" />
             ) : (
               <GoogleIcon />
             )}

@@ -11,7 +11,7 @@ export function V0LogoBadge({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex items-center justify-center rounded-full bg-primary text-primary-foreground ${className ?? ''}`}
+      className={`flex items-center justify-center rounded-full border border-hairline bg-background text-foreground ${className ?? ''}`}
     >
       <V0Logo className="h-auto w-[60%]" />
     </span>
