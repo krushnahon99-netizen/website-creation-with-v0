@@ -70,7 +70,7 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
       return
     }
 
-    router.push(isSignUp ? '/onboarding' : '/chat')
+    router.push(isSignUp ? '/verify-email' : '/chat')
     router.refresh()
   }
 
