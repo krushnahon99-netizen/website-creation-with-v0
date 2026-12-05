@@ -13,19 +13,12 @@ export async function POST() {
   }
 
   const result = await issueEmailOtp(session.user.id, session.user.email)
-  if (result.cooldownSeconds > 0) {
+  if (!result.ok) {
     return NextResponse.json(
-      {
-        error: `Please wait ${result.cooldownSeconds}s before requesting another code.`,
-        cooldownSeconds: result.cooldownSeconds,
-      },
-      { status: 429 },
+      { error: result.error, cooldownSeconds: result.cooldownSeconds },
+      { status: result.cooldownSeconds ? 429 : 503 },
     )
   }
 
-  return NextResponse.json({
-    ok: true,
-    deliveredViaEmail: result.deliveredViaEmail,
-    ...(result.devCode ? { devCode: result.devCode } : {}),
-  })
+  return NextResponse.json({ ok: true, cooldownSeconds: result.cooldownSeconds })
 }

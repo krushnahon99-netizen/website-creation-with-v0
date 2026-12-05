@@ -1,86 +1,99 @@
 import 'server-only'
-import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
-import { and, desc, eq, gt } from 'drizzle-orm'
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
+import { and, eq, lt, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { user, verification } from '@/lib/db/schema'
+import { emailOtp, user } from '@/lib/db/schema'
+import { sendOtpEmail } from '@/lib/mailer'
 
 const OTP_TTL_MS = 10 * 60 * 1000
-const RESEND_COOLDOWN_MS = 25 * 1000
+export const RESEND_COOLDOWN_SECONDS = 30
+const MAX_ATTEMPTS = 5
+const MAX_SENDS_PER_WINDOW = 5
+const SEND_WINDOW_MS = 60 * 60 * 1000
 
-function otpIdentifier(userId: string) {
-  return `email-otp:${userId}`
-}
+type IssueResult =
+  | { ok: true; cooldownSeconds: number }
+  | { ok: false; error: string; cooldownSeconds?: number }
 
 function hashCode(userId: string, code: string) {
-  return createHash('sha256').update(`${userId}:${code}`).digest('hex')
+  const secret = process.env.BETTER_AUTH_SECRET
+  if (!secret) throw new Error('BETTER_AUTH_SECRET is not set')
+  return createHmac('sha256', secret).update(`${userId}:${code}`).digest('hex')
 }
 
-export async function issueEmailOtp(userId: string, email: string) {
-  const identifier = otpIdentifier(userId)
+function secondsUntil(date: Date) {
+  return Math.max(0, Math.ceil((date.getTime() - Date.now()) / 1000))
+}
 
-  const existing = await db
-    .select({
-      id: verification.id,
-      createdAt: verification.createdAt,
-      expiresAt: verification.expiresAt,
-    })
-    .from(verification)
-    .where(and(eq(verification.identifier, identifier), gt(verification.expiresAt, new Date())))
-    .orderBy(desc(verification.createdAt))
-    .limit(1)
+async function getRecord(userId: string) {
+  const rows = await db.select().from(emailOtp).where(eq(emailOtp.userId, userId)).limit(1)
+  return rows[0]
+}
 
-  if (existing[0]?.createdAt) {
-    const elapsed = Date.now() - existing[0].createdAt.getTime()
-    if (elapsed < RESEND_COOLDOWN_MS) {
+/**
+ * Sends a new code. With `onlyIfMissing`, an active unexpired code is kept so
+ * page reloads don't spam the inbox or invalidate the code already sent.
+ */
+export async function issueEmailOtp(
+  userId: string,
+  email: string,
+  { onlyIfMissing = false } = {},
+): Promise<IssueResult> {
+  const existing = await getRecord(userId)
+  const now = Date.now()
+
+  if (existing) {
+    const cooldownEnds = new Date(existing.lastSentAt.getTime() + RESEND_COOLDOWN_SECONDS * 1000)
+    const active = existing.expiresAt.getTime() > now && existing.attempts < MAX_ATTEMPTS
+
+    if (onlyIfMissing && active && existing.email === email) {
+      return { ok: true, cooldownSeconds: secondsUntil(cooldownEnds) }
+    }
+    if (cooldownEnds.getTime() > now) {
+      const wait = secondsUntil(cooldownEnds)
+      return { ok: false, error: `Please wait ${wait}s before requesting another code.`, cooldownSeconds: wait }
+    }
+
+    const windowActive = existing.sendWindowStart.getTime() + SEND_WINDOW_MS > now
+    if (windowActive && existing.sendCount >= MAX_SENDS_PER_WINDOW) {
+      const wait = secondsUntil(new Date(existing.sendWindowStart.getTime() + SEND_WINDOW_MS))
       return {
-        cooldownSeconds: Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000),
+        ok: false,
+        error: `Too many codes requested. Try again in ${Math.ceil(wait / 60)} min.`,
+        cooldownSeconds: wait,
       }
     }
   }
 
-  const code = String(randomInt(100000, 1000000))
-  const value = hashCode(userId, code)
-  const now = new Date()
-  const expiresAt = new Date(now.getTime() + OTP_TTL_MS)
-
-  await db.delete(verification).where(eq(verification.identifier, identifier))
-  await db.insert(verification).values({
-    id: randomUUID(),
-    identifier,
-    value,
-    expiresAt,
-    createdAt: now,
-    updatedAt: now,
-  })
-
-  let deliveredViaEmail = false
-  if (process.env.RESEND_API_KEY) {
-    try {
-      const from = process.env.RESEND_FROM_EMAIL ?? 'v0 <onboarding@resend.dev>'
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from,
-          to: [email],
-          subject: `${code} is your v0 verification code`,
-          text: `Your v0 verification code is ${code}. It expires in 10 minutes.`,
-        }),
-      })
-      deliveredViaEmail = res.ok
-    } catch {
-      deliveredViaEmail = false
-    }
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  const sentAt = new Date(now)
+  const windowActive = existing && existing.sendWindowStart.getTime() + SEND_WINDOW_MS > now
+  const values = {
+    email,
+    codeHash: hashCode(userId, code),
+    expiresAt: new Date(now + OTP_TTL_MS),
+    attempts: 0,
+    lastSentAt: sentAt,
+    sendCount: windowActive ? existing.sendCount + 1 : 1,
+    sendWindowStart: windowActive ? existing.sendWindowStart : sentAt,
   }
 
-  return {
-    cooldownSeconds: 0,
-    deliveredViaEmail,
-    devCode: process.env.NODE_ENV !== 'production' && !deliveredViaEmail ? code : undefined,
+  await db
+    .insert(emailOtp)
+    .values({ userId, ...values })
+    .onConflictDoUpdate({ target: emailOtp.userId, set: values })
+
+  const delivery = await sendOtpEmail(email, code)
+  if (!delivery.ok) {
+    // Roll back the cooldown so the user can retry once delivery is fixed.
+    await db
+      .update(emailOtp)
+      .set({ lastSentAt: new Date(0), expiresAt: new Date(0) })
+      .where(eq(emailOtp.userId, userId))
+    return { ok: false, error: delivery.error }
   }
+
+  return { ok: true, cooldownSeconds: RESEND_COOLDOWN_SECONDS }
 }
 
 export async function verifyEmailOtp(userId: string, rawCode: string) {
@@ -89,34 +102,42 @@ export async function verifyEmailOtp(userId: string, rawCode: string) {
     return { ok: false as const, error: 'Please enter the 6-digit code.' }
   }
 
-  const identifier = otpIdentifier(userId)
-  const rows = await db
-    .select({
-      id: verification.id,
-      value: verification.value,
-      expiresAt: verification.expiresAt,
-    })
-    .from(verification)
-    .where(eq(verification.identifier, identifier))
-    .orderBy(desc(verification.createdAt))
-    .limit(1)
+  // Atomically consume an attempt so parallel guesses can't bypass the limit.
+  const [record] = await db
+    .update(emailOtp)
+    .set({ attempts: sql`${emailOtp.attempts} + 1` })
+    .where(and(eq(emailOtp.userId, userId), lt(emailOtp.attempts, MAX_ATTEMPTS)))
+    .returning()
 
-  const record = rows[0]
-  if (!record || record.expiresAt.getTime() < Date.now()) {
+  if (!record) {
+    const existing = await getRecord(userId)
+    return {
+      ok: false as const,
+      error: existing
+        ? 'Too many incorrect attempts. Request a new code to continue.'
+        : 'No active code. Request a new code to continue.',
+    }
+  }
+
+  if (record.expiresAt.getTime() < Date.now()) {
     return { ok: false as const, error: 'That code has expired. Request a new code to continue.' }
   }
 
-  const expected = Buffer.from(record.value, 'hex')
+  const expected = Buffer.from(record.codeHash, 'hex')
   const actual = Buffer.from(hashCode(userId, code), 'hex')
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
-    return { ok: false as const, error: 'Invalid verification code. Please check and try again.' }
+    const remaining = MAX_ATTEMPTS - record.attempts
+    return {
+      ok: false as const,
+      error:
+        remaining > 0
+          ? `Incorrect code. ${remaining} attempt${remaining === 1 ? '' : 's'} left.`
+          : 'Too many incorrect attempts. Request a new code to continue.',
+    }
   }
 
-  await db
-    .update(user)
-    .set({ emailVerified: true, updatedAt: new Date() })
-    .where(eq(user.id, userId))
-  await db.delete(verification).where(eq(verification.identifier, identifier))
+  await db.update(user).set({ emailVerified: true, updatedAt: new Date() }).where(eq(user.id, userId))
+  await db.delete(emailOtp).where(eq(emailOtp.userId, userId))
 
   return { ok: true as const }
 }
