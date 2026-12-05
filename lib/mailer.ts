@@ -90,6 +90,31 @@ function buildOtpEmail(to: string, code: string): OtpEmail {
   }
 }
 
+let gmailVerified = false
+
+/**
+ * Better Auth swallows errors thrown from sendVerificationOTP, so the client
+ * would see success even when Gmail rejects the credentials. Checking the SMTP
+ * login up front lets the request fail visibly instead.
+ */
+export async function checkEmailDelivery(): Promise<SendResult> {
+  const gmailUser = process.env.GMAIL_USER?.trim()
+  const gmailPassword = process.env.GMAIL_APP_PASSWORD
+  if (gmailUser && gmailPassword) {
+    if (gmailVerified) return { ok: true }
+    try {
+      await getGmailTransport(gmailUser, gmailPassword.replace(/\s/g, '')).verify()
+      gmailVerified = true
+      return { ok: true }
+    } catch (error) {
+      console.error('[otp] Gmail SMTP login failed. Check GMAIL_USER and GMAIL_APP_PASSWORD:', error)
+      return { ok: false, error: SEND_FAILED }
+    }
+  }
+  if (process.env.RESEND_API_KEY) return { ok: true }
+  return { ok: false, error: NOT_CONFIGURED }
+}
+
 /**
  * Delivers the code through Gmail SMTP when GMAIL_USER and GMAIL_APP_PASSWORD
  * are set (free, any recipient domain), otherwise through Resend.

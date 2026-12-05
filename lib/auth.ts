@@ -1,12 +1,21 @@
 import { betterAuth } from 'better-auth'
-import { APIError } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins'
 import { headers } from 'next/headers'
 import { pool } from '@/lib/db'
-import { sendOtpEmail } from '@/lib/mailer'
+import { checkEmailDelivery, sendOtpEmail } from '@/lib/mailer'
 
 export const auth = betterAuth({
   database: pool,
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/email-otp/send-verification-otp') return
+      const delivery = await checkEmailDelivery()
+      if (!delivery.ok) {
+        throw new APIError('SERVICE_UNAVAILABLE', { message: delivery.error })
+      }
+    }),
+  },
   baseURL:
     process.env.BETTER_AUTH_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
