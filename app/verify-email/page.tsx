@@ -16,7 +16,8 @@ export default async function VerifyEmailPage({
 }) {
   const session = await getSession()
   if (session?.user.emailVerified) {
-    redirect((await hasCompletedOnboarding(session.user.id)) ? '/chat' : '/onboarding')
+    if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
+    redirect(session.user.phoneNumberVerified ? '/onboarding' : '/verify-phone')
   }
 
   // Accounts created before passwordless sign-in can still hold a session with

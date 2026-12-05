@@ -1,18 +1,62 @@
 import { betterAuth } from 'better-auth'
-import { APIError, createAuthMiddleware } from 'better-auth/api'
-import { emailOTP } from 'better-auth/plugins'
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
+import { emailOTP, phoneNumber } from 'better-auth/plugins'
+import { isValidPhoneNumber } from 'libphonenumber-js/mobile'
 import { headers } from 'next/headers'
 import { pool } from '@/lib/db'
 import { checkEmailDelivery, sendOtpEmail } from '@/lib/mailer'
+import { checkSmsDelivery, sendOtpSms } from '@/lib/sms'
+
+// Phone numbers are only attached to an already signed-in, email-verified
+// account. Every other phone route (phone sign-in, password reset) stays off so
+// anonymous visitors can't trigger paid SMS sends.
+const PHONE_ROUTES_IN_USE = new Set(['/phone-number/send-otp', '/phone-number/verify'])
 
 export const auth = betterAuth({
   database: pool,
+  rateLimit: {
+    enabled: true,
+    customRules: {
+      '/phone-number/send-otp': { window: 60, max: 3 },
+    },
+  },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== '/email-otp/send-verification-otp') return
-      const delivery = await checkEmailDelivery()
-      if (!delivery.ok) {
-        throw new APIError('SERVICE_UNAVAILABLE', { message: delivery.error })
+      if (ctx.path === '/email-otp/send-verification-otp') {
+        const delivery = await checkEmailDelivery()
+        if (!delivery.ok) {
+          throw new APIError('SERVICE_UNAVAILABLE', { message: delivery.error })
+        }
+        return
+      }
+
+      const isPhoneRoute = ctx.path.startsWith('/phone-number') || ctx.path === '/sign-in/phone-number'
+      if (!isPhoneRoute) return
+      if (!PHONE_ROUTES_IN_USE.has(ctx.path)) {
+        throw new APIError('NOT_FOUND')
+      }
+
+      const session = await getSessionFromCtx(ctx)
+      if (!session?.user.emailVerified) {
+        throw new APIError('UNAUTHORIZED', { message: 'Please verify your email first.' })
+      }
+
+      if (ctx.path === '/phone-number/verify' && ctx.body?.updatePhoneNumber !== true) {
+        throw new APIError('BAD_REQUEST')
+      }
+
+      if (ctx.path === '/phone-number/send-otp') {
+        const delivery = checkSmsDelivery()
+        if (!delivery.ok) {
+          throw new APIError('SERVICE_UNAVAILABLE', { message: delivery.error })
+        }
+        const { rows } = await pool.query('select 1 from "user" where "phoneNumber" = $1 and id <> $2 limit 1', [
+          ctx.body?.phoneNumber,
+          session.user.id,
+        ])
+        if (rows.length > 0) {
+          throw new APIError('BAD_REQUEST', { message: 'This phone number is already in use.' })
+        }
       }
     }),
   },
@@ -30,6 +74,18 @@ export const auth = betterAuth({
       allowedAttempts: 5,
       sendVerificationOTP: async ({ email, otp }) => {
         const result = await sendOtpEmail(email, otp)
+        if (!result.ok) {
+          throw new APIError('SERVICE_UNAVAILABLE', { message: result.error })
+        }
+      },
+    }),
+    phoneNumber({
+      otpLength: 4,
+      expiresIn: 300,
+      allowedAttempts: 5,
+      phoneNumberValidator: (value) => isValidPhoneNumber(value),
+      sendOTP: async ({ phoneNumber: to, code }) => {
+        const result = await sendOtpSms(to, code)
         if (!result.ok) {
           throw new APIError('SERVICE_UNAVAILABLE', { message: result.error })
         }
