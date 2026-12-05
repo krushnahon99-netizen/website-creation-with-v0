@@ -20,10 +20,5 @@ export async function POST() {
     )
   }
 
-  return NextResponse.json({
-    ok: true,
-    cooldownSeconds: result.cooldownSeconds,
-    deliveredViaEmail: result.deliveredViaEmail,
-    ...(result.code ? { code: result.code } : {}),
-  })
+  return NextResponse.json({ ok: true, cooldownSeconds: result.cooldownSeconds })
 }
