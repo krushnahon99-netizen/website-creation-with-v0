@@ -9,9 +9,10 @@ export const metadata = { title: 'Welcome to v0' }
 export default async function OnboardingPage() {
   const session = await getSession()
   if (!session?.user) redirect('/sign-in')
+  if (!session.user.emailVerified) redirect('/verify-email')
   if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
 
-  const firstName = session.user.name.split(' ')[0]
+  const firstName = session.user.name.split(' ')[0] || 'there'
 
   return (
     <main className="flex min-h-svh flex-col items-center bg-background px-6 pt-0 pb-12 sm:pt-9 text-foreground">
@@ -20,11 +21,11 @@ export default async function OnboardingPage() {
         <h1 className="mt-4 text-center text-[32px] leading-10 font-semibold tracking-[-0.96px]">
           Welcome, {firstName}
         </h1>
-        <p className="mt-2 text-center text-base leading-6">
-          Tell us a bit about yourself to personalize v0.
+        <p className="mt-2 text-center text-base leading-6 text-muted-foreground">
+          Set up your workspace and personalize v0 in a few quick steps.
         </p>
         <div className="mt-8 w-full">
-          <OnboardingForm />
+          <OnboardingForm defaultWorkspaceName={`${firstName}'s Projects`} />
         </div>
       </div>
     </main>

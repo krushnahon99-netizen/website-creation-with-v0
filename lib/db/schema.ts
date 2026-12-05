@@ -52,7 +52,11 @@ export const verification = pgTable('verification', {
 
 export const onboarding = pgTable('onboarding', {
   userId: text('userId').primaryKey(),
+  plan: text('plan').notNull().default('hobby'),
+  workspaceName: text('workspaceName'),
   role: text('role').notNull(),
   goal: text('goal').notNull(),
+  experience: text('experience'),
+  termsAcceptedAt: timestamp('termsAcceptedAt'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 })

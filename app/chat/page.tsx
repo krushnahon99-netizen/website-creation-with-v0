@@ -9,6 +9,7 @@ export const metadata = { title: 'v0' }
 export default async function ChatPage() {
   const session = await getSession()
   if (!session?.user) redirect('/sign-in')
+  if (!session.user.emailVerified) redirect('/verify-email')
   if (!(await hasCompletedOnboarding(session.user.id))) redirect('/onboarding')
 
   return (
