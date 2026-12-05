@@ -74,7 +74,7 @@ export function VerifyEmailForm({
       return
     }
 
-    router.push(mode === 'sign-up' ? '/onboarding' : '/chat')
+    router.push(mode === 'sign-up' ? '/verify-phone' : '/chat')
     router.refresh()
   }
 

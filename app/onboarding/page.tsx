@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { hasCompletedOnboarding } from '@/lib/onboarding'
+import { needsPhoneStep } from '@/lib/phone-step'
 import { V0LogoBadge } from '@/components/v0-logo'
 import { OnboardingForm } from '@/components/onboarding/onboarding-form'
+import { SignOutLink } from '@/components/auth/sign-out-link'
 
 export const metadata = { title: 'Welcome to v0' }
 
@@ -11,6 +13,7 @@ export default async function OnboardingPage() {
   if (!session?.user) redirect('/sign-in')
   if (!session.user.emailVerified) redirect('/verify-email')
   if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
+  if (await needsPhoneStep(session.user.id)) redirect('/verify-phone')
 
   const rawName = session.user.name?.trim()
   const firstName =
@@ -30,6 +33,9 @@ export default async function OnboardingPage() {
         </p>
         <div className="mt-8 w-full">
           <OnboardingForm defaultWorkspaceName={`${firstName}'s Projects`} />
+        </div>
+        <div className="mt-8">
+          <SignOutLink email={session.user.email} />
         </div>
       </div>
     </main>
