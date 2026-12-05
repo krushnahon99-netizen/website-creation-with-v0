@@ -4,9 +4,9 @@ import { V0LogoBadge } from '@/components/v0-logo'
 type AuthShellProps = {
   title: string
   subtitle: string
-  switchPrompt: string
-  switchLabel: string
-  switchHref: string
+  switchPrompt?: string
+  switchLabel?: string
+  switchHref?: string
   children: React.ReactNode
 }
 
@@ -32,12 +32,14 @@ export function AuthShell({
 
           <div className="mt-6 w-full">{children}</div>
 
-          <p className="mt-6 text-center text-base leading-6">
-            {switchPrompt}{' '}
-            <Link href={switchHref} className="text-link hover:underline">
-              {switchLabel}
-            </Link>
-          </p>
+          {switchHref && (
+            <p className="mt-6 text-center text-base leading-6">
+              {switchPrompt}{' '}
+              <Link href={switchHref} className="text-link hover:underline">
+                {switchLabel}
+              </Link>
+            </p>
+          )}
         </div>
       </main>
 

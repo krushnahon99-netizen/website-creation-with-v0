@@ -11,6 +11,7 @@ export default async function OnboardingPage() {
   if (!session?.user) redirect('/sign-in')
   if (!session.user.emailVerified) redirect('/verify-email')
   if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
+  if (!session.user.phoneNumberVerified) redirect('/verify-phone')
 
   const rawName = session.user.name?.trim()
   const firstName =
