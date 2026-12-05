@@ -1,6 +1,8 @@
 import { betterAuth } from 'better-auth'
+import { emailOTP } from 'better-auth/plugins'
 import { headers } from 'next/headers'
 import { pool } from '@/lib/db'
+import { sendOtpEmail } from '@/lib/mailer'
 
 export const auth = betterAuth({
   database: pool,
@@ -11,10 +13,19 @@ export const auth = betterAuth({
       : process.env.VERCEL_URL
         ? `https://${process.env.VERCEL_URL}`
         : process.env.V0_RUNTIME_URL),
-  emailAndPassword: {
-    enabled: true,
-    autoSignIn: true,
-  },
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 600,
+      allowedAttempts: 5,
+      sendVerificationOTP: async ({ email, otp }) => {
+        const result = await sendOtpEmail(email, otp)
+        if (!result.ok) {
+          console.error('[otp] Failed to send email OTP:', result.error)
+        }
+      },
+    }),
+  ],
   trustedOrigins: [
     ...(process.env.NODE_ENV === 'development'
       ? [

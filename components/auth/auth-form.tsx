@@ -1,12 +1,12 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
+import { OtpInput } from './otp-input'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD = 8
 
 const inputClass =
   'h-10 w-full rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-subtle outline-none transition-shadow focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/15'
@@ -24,72 +24,122 @@ const providers = [
 
 export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
   const router = useRouter()
-  const ids = { email: useId(), name: useId(), password: useId(), error: useId() }
+  const ids = { email: useId(), error: useId() }
   const isSignUp = mode === 'sign-up'
 
-  const [step, setStep] = useState<'email' | 'details'>('email')
+  const [step, setStep] = useState<'email' | 'otp'>('email')
   const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
-  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [cooldown, setCooldown] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [resending, setResending] = useState(false)
 
-  function handleEmailStep(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [cooldown])
+
+  async function handleEmailStep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    const trimmedEmail = email.trim()
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setError('Please enter a valid email address.')
       return
     }
+
     setError(null)
     setNotice(null)
-    setStep('details')
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (isSignUp && !name.trim()) return setError('Please enter your name.')
-    if (password.length < MIN_PASSWORD)
-      return setError(`Password must be at least ${MIN_PASSWORD} characters.`)
-
-    setError(null)
     setLoading(true)
-    const trimmedEmail = email.trim()
 
-    const { error: authError } = isSignUp
-      ? await authClient.signUp.email({ email: trimmedEmail, password, name: name.trim() })
-      : await authClient.signIn.email({ email: trimmedEmail, password })
+    const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+      email: trimmedEmail,
+      type: 'sign-in',
+    })
 
-    if (authError) {
-      setLoading(false)
-      setError(
-        isSignUp
-          ? "We couldn't create your account. Try a different email or sign in instead."
-          : 'Incorrect email or password.',
-      )
+    setLoading(false)
+
+    if (otpError) {
+      setError("We couldn't send a verification code. Please try again.")
       return
     }
 
-    router.push(isSignUp ? '/verify-email' : '/chat')
+    setCode('')
+    setCooldown(30)
+    setStep('otp')
+  }
+
+  async function handleVerify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (code.length !== 6) {
+      setError('Enter the full 6-digit code sent to your email.')
+      return
+    }
+
+    setError(null)
+    setNotice(null)
+    setLoading(true)
+
+    const { error: authError } = await authClient.signIn.emailOtp({
+      email: email.trim(),
+      otp: code,
+    })
+
+    if (authError) {
+      setLoading(false)
+      setError('Invalid or expired verification code. Please try again.')
+      return
+    }
+
+    router.push(isSignUp ? '/onboarding' : '/chat')
     router.refresh()
   }
 
+  async function handleResend() {
+    if (cooldown > 0 || resending) return
+    setError(null)
+    setNotice(null)
+    setResending(true)
+
+    const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+      email: email.trim(),
+      type: 'sign-in',
+    })
+
+    setResending(false)
+
+    if (otpError) {
+      setError('Unable to resend code right now. Please try again.')
+      return
+    }
+
+    setCode('')
+    setCooldown(30)
+    setNotice('A new 6-digit code has been sent to your email.')
+  }
+
   const errorMessage = error && (
-    <p id={ids.error} role="alert" className="text-sm text-destructive">
+    <p id={ids.error} role="alert" className="text-center text-sm text-destructive">
       {error}
     </p>
   )
 
-  if (step === 'details') {
+  if (step === 'otp') {
     return (
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <div className="flex h-10 items-center justify-between gap-3 rounded-md bg-card px-3 shadow-[0_0_0_1px_var(--hairline)]">
-          <span className="truncate text-sm">{email}</span>
+          <span className="truncate text-sm">{email.trim()}</span>
           <button
             type="button"
             onClick={() => {
               setStep('email')
+              setCode('')
               setError(null)
+              setNotice(null)
             }}
             className="flex shrink-0 items-center gap-1 text-sm text-link hover:underline"
           >
@@ -98,44 +148,48 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
           </button>
         </div>
 
-        {isSignUp && (
-          <>
-            <label htmlFor={ids.name} className="sr-only">
-              Name
-            </label>
-            <input
-              id={ids.name}
-              autoComplete="name"
-              autoFocus
-              placeholder="Full Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputClass}
-            />
-          </>
-        )}
+        <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          Enter the 6-digit verification code sent to your email.
+        </p>
 
-        <label htmlFor={ids.password} className="sr-only">
-          Password
-        </label>
-        <input
-          id={ids.password}
-          type="password"
-          autoFocus={!isSignUp}
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
-          placeholder={isSignUp ? `Password (${MIN_PASSWORD}+ characters)` : 'Password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-describedby={error ? ids.error : undefined}
-          className={inputClass}
-        />
+        <form onSubmit={handleVerify} noValidate className="flex flex-col gap-4">
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next)
+              if (error) setError(null)
+            }}
+            disabled={loading}
+            invalid={Boolean(error)}
+            errorId={ids.error}
+          />
 
-        {errorMessage}
+          {errorMessage}
 
-        <button type="submit" disabled={loading} className={`${primaryButton} mt-1`}>
-          {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Log In'}
-        </button>
-      </form>
+          {notice && !error && (
+            <p aria-live="polite" className="text-center text-sm text-muted-foreground">
+              {notice}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading || code.length < 6} className={primaryButton}>
+            {loading ? 'Verifying...' : 'Continue'}
+          </button>
+        </form>
+
+        <div className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
+          <span>{"Didn't receive a code?"}</span>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={cooldown > 0 || resending}
+            className="inline-flex items-center gap-1 font-medium text-link hover:underline disabled:text-subtle disabled:no-underline"
+          >
+            <RefreshCw className={`size-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend'}
+          </button>
+        </div>
+      </div>
     )
   }
 
@@ -159,8 +213,8 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
           className={inputClass}
         />
         {errorMessage}
-        <button type="submit" className={primaryButton}>
-          Continue with Email
+        <button type="submit" disabled={loading} className={primaryButton}>
+          {loading ? 'Sending code...' : 'Continue with Email'}
         </button>
       </form>
 

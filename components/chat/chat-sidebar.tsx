@@ -10,7 +10,8 @@ const nav = [
 ]
 
 export function ChatSidebar({ name, email }: { name: string; email: string }) {
-  const initial = name.trim().charAt(0).toUpperCase() || '?'
+  const displayName = name?.trim() && !name.includes('@') ? name.trim() : email.split('@')[0] || email
+  const initial = displayName.charAt(0).toUpperCase() || '?'
 
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
@@ -53,7 +54,7 @@ export function ChatSidebar({ name, email }: { name: string; email: string }) {
           {initial}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">{name}</span>
+          <span className="truncate text-sm font-medium">{displayName}</span>
           <span className="truncate text-xs text-muted-foreground">{email}</span>
         </div>
         <SignOutButton />
