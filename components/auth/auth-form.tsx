@@ -48,7 +48,7 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
 
     if (otpError) {
       setLoading(false)
-      setError("We couldn't send a verification code. Please try again.")
+      setError(otpError.message || "We couldn't send a verification code. Please try again.")
       return
     }
 

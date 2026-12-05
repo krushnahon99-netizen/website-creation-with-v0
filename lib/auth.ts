@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth'
+import { APIError } from 'better-auth/api'
 import { emailOTP } from 'better-auth/plugins'
 import { headers } from 'next/headers'
 import { pool } from '@/lib/db'
@@ -21,7 +22,7 @@ export const auth = betterAuth({
       sendVerificationOTP: async ({ email, otp }) => {
         const result = await sendOtpEmail(email, otp)
         if (!result.ok) {
-          console.error('[otp] Failed to send email OTP:', result.error)
+          throw new APIError('SERVICE_UNAVAILABLE', { message: result.error })
         }
       },
     }),

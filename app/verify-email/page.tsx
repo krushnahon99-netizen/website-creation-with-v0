@@ -15,13 +15,16 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ email?: string; mode?: string }>
 }) {
   const session = await getSession()
-  if (session?.user) {
+  if (session?.user.emailVerified) {
     redirect((await hasCompletedOnboarding(session.user.id)) ? '/chat' : '/onboarding')
   }
 
+  // Accounts created before passwordless sign-in can still hold a session with
+  // an unverified email; verify that address here instead of redirecting in a loop.
+  const unverifiedSessionEmail = session?.user.email
   const params = await searchParams
-  const email = params.email?.trim() ?? ''
-  const mode = params.mode === 'sign-in' ? 'sign-in' : 'sign-up'
+  const email = unverifiedSessionEmail ?? params.email?.trim() ?? ''
+  const mode = unverifiedSessionEmail ? 'sign-in' : params.mode === 'sign-in' ? 'sign-in' : 'sign-up'
 
   if (!EMAIL_PATTERN.test(email)) {
     redirect(mode === 'sign-in' ? '/sign-in' : '/sign-up')
@@ -42,7 +45,12 @@ export default async function VerifyEmailPage({
           </p>
 
           <div className="mt-6 w-full">
-            <VerifyEmailForm email={email} mode={mode} initialCooldown={30} />
+            <VerifyEmailForm
+              email={email}
+              mode={mode}
+              initialCooldown={unverifiedSessionEmail ? 0 : 30}
+              initialNotice={unverifiedSessionEmail ? 'Press Resend to get a verification code.' : undefined}
+            />
           </div>
         </div>
       </main>

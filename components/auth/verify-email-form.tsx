@@ -10,18 +10,20 @@ type VerifyEmailFormProps = {
   email: string
   mode: 'sign-up' | 'sign-in'
   initialCooldown?: number
+  initialNotice?: string
 }
 
 export function VerifyEmailForm({
   email,
   mode,
   initialCooldown = 0,
+  initialNotice,
 }: VerifyEmailFormProps) {
   const router = useRouter()
   const errorId = useId()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(initialNotice ?? null)
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
@@ -74,7 +76,7 @@ export function VerifyEmailForm({
     setResending(false)
 
     if (otpError) {
-      setError('Unable to resend code right now. Please try again.')
+      setError(otpError.message || 'Unable to resend code right now. Please try again.')
       return
     }
 
