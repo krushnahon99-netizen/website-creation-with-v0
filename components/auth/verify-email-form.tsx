@@ -2,28 +2,25 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { OtpInput } from './otp-input'
 
 type VerifyEmailFormProps = {
   email: string
-  initialCode?: string
-  initialError?: string
+  mode: 'sign-up' | 'sign-in'
   initialCooldown?: number
 }
 
 export function VerifyEmailForm({
   email,
-  initialCode,
-  initialError,
+  mode,
   initialCooldown = 0,
 }: VerifyEmailFormProps) {
   const router = useRouter()
   const errorId = useId()
   const [code, setCode] = useState('')
-  const [displayCode, setDisplayCode] = useState<string | undefined>(initialCode)
-  const [error, setError] = useState<string | null>(initialError ?? null)
+  const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [verifying, setVerifying] = useState(false)
@@ -48,20 +45,18 @@ export function VerifyEmailForm({
     setNotice(null)
     setVerifying(true)
 
-    const res = await fetch('/api/verify-email/confirm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
+    const { error: authError } = await authClient.signIn.emailOtp({
+      email,
+      otp: code,
     })
 
-    if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as { error?: string } | null
-      setError(data?.error ?? 'Could not verify code. Please try again.')
+    if (authError) {
+      setError('Invalid or expired verification code. Please try again.')
       setVerifying(false)
       return
     }
 
-    router.push('/onboarding')
+    router.push(mode === 'sign-up' ? '/onboarding' : '/chat')
     router.refresh()
   }
 
@@ -71,38 +66,25 @@ export function VerifyEmailForm({
     setNotice(null)
     setResending(true)
 
-    const res = await fetch('/api/verify-email/send', { method: 'POST' })
-    const data = (await res.json().catch(() => null)) as {
-      error?: string
-      cooldownSeconds?: number
-      code?: string
-      alreadyVerified?: boolean
-    } | null
+    const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+      email,
+      type: 'sign-in',
+    })
 
     setResending(false)
 
-    if (data?.alreadyVerified) {
-      router.push('/onboarding')
-      router.refresh()
+    if (otpError) {
+      setError('Unable to resend code right now. Please try again.')
       return
     }
 
-    if (!res.ok) {
-      setError(data?.error ?? 'Unable to resend code right now.')
-      if (data?.cooldownSeconds) setCooldown(data.cooldownSeconds)
-      return
-    }
-
-    if (data?.code) setDisplayCode(data.code)
     setCode('')
-    setCooldown(data?.cooldownSeconds ?? 30)
-    setNotice('A new 6-digit code has been generated.')
+    setCooldown(30)
+    setNotice('A new 6-digit code has been sent to your email.')
   }
 
-  async function handleChangeEmail() {
-    await authClient.signOut()
-    router.push('/sign-up')
-    router.refresh()
+  function handleChangeEmail() {
+    router.push(mode === 'sign-in' ? '/sign-in' : '/sign-up')
   }
 
   return (
@@ -118,28 +100,6 @@ export function VerifyEmailForm({
           Change
         </button>
       </div>
-
-      {displayCode && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-2 rounded-lg border border-hairline bg-secondary/70 px-3 py-2 text-xs text-muted-foreground"
-        >
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
-            Verification code: <strong className="font-mono text-sm text-foreground">{displayCode}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setCode(displayCode)
-              setError(null)
-            }}
-            className="shrink-0 font-medium text-link hover:underline"
-          >
-            Auto-fill
-          </button>
-        </div>
-      )}
 
       <form onSubmit={handleVerify} noValidate className="flex flex-col gap-4">
         <OtpInput

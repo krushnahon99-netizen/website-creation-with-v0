@@ -2,21 +2,30 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { hasCompletedOnboarding } from '@/lib/onboarding'
-import { issueEmailOtp } from '@/lib/email-otp'
 import { V0LogoBadge } from '@/components/v0-logo'
 import { VerifyEmailForm } from '@/components/auth/verify-email-form'
 
 export const metadata = { title: 'Verify your email — v0' }
 
-export default async function VerifyEmailPage() {
-  const session = await getSession()
-  if (!session?.user) redirect('/sign-up')
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  if (session.user.emailVerified) {
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string; mode?: string }>
+}) {
+  const session = await getSession()
+  if (session?.user) {
     redirect((await hasCompletedOnboarding(session.user.id)) ? '/chat' : '/onboarding')
   }
 
-  const otpResult = await issueEmailOtp(session.user.id, session.user.email)
+  const params = await searchParams
+  const email = params.email?.trim() ?? ''
+  const mode = params.mode === 'sign-in' ? 'sign-in' : 'sign-up'
+
+  if (!EMAIL_PATTERN.test(email)) {
+    redirect(mode === 'sign-in' ? '/sign-in' : '/sign-up')
+  }
 
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
@@ -33,12 +42,7 @@ export default async function VerifyEmailPage() {
           </p>
 
           <div className="mt-6 w-full">
-            <VerifyEmailForm
-              email={session.user.email}
-              initialCode={otpResult.ok ? otpResult.code : undefined}
-              initialError={otpResult.ok ? undefined : otpResult.error}
-              initialCooldown={otpResult.cooldownSeconds ?? 0}
-            />
+            <VerifyEmailForm email={email} mode={mode} initialCooldown={30} />
           </div>
         </div>
       </main>
