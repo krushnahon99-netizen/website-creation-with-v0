@@ -2,21 +2,33 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { hasCompletedOnboarding } from '@/lib/onboarding'
-import { issueEmailOtp } from '@/lib/email-otp'
 import { V0LogoBadge } from '@/components/v0-logo'
 import { VerifyEmailForm } from '@/components/auth/verify-email-form'
 
 export const metadata = { title: 'Verify your email — v0' }
 
-export default async function VerifyEmailPage() {
-  const session = await getSession()
-  if (!session?.user) redirect('/sign-up')
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  if (session.user.emailVerified) {
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string; mode?: string }>
+}) {
+  const session = await getSession()
+  if (session?.user.emailVerified) {
     redirect((await hasCompletedOnboarding(session.user.id)) ? '/chat' : '/onboarding')
   }
 
-  const otpResult = await issueEmailOtp(session.user.id, session.user.email, { onlyIfMissing: true })
+  // Accounts created before passwordless sign-in can still hold a session with
+  // an unverified email; verify that address here instead of redirecting in a loop.
+  const unverifiedSessionEmail = session?.user.email
+  const params = await searchParams
+  const email = unverifiedSessionEmail ?? params.email?.trim() ?? ''
+  const mode = unverifiedSessionEmail ? 'sign-in' : params.mode === 'sign-in' ? 'sign-in' : 'sign-up'
+
+  if (!EMAIL_PATTERN.test(email)) {
+    redirect(mode === 'sign-in' ? '/sign-in' : '/sign-up')
+  }
 
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
@@ -34,9 +46,10 @@ export default async function VerifyEmailPage() {
 
           <div className="mt-6 w-full">
             <VerifyEmailForm
-              email={session.user.email}
-              initialError={otpResult.ok ? undefined : otpResult.error}
-              initialCooldown={otpResult.cooldownSeconds ?? 0}
+              email={email}
+              mode={mode}
+              initialCooldown={unverifiedSessionEmail ? 0 : 30}
+              initialNotice={unverifiedSessionEmail ? 'Press Resend to get a verification code.' : undefined}
             />
           </div>
         </div>

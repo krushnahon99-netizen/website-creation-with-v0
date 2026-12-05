@@ -2,11 +2,9 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MIN_PASSWORD = 8
 
 const inputClass =
   'h-10 w-full rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-subtle outline-none transition-shadow focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/15'
@@ -24,119 +22,37 @@ const providers = [
 
 export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
   const router = useRouter()
-  const ids = { email: useId(), name: useId(), password: useId(), error: useId() }
-  const isSignUp = mode === 'sign-up'
+  const ids = { email: useId(), error: useId() }
 
-  const [step, setStep] = useState<'email' | 'details'>('email')
   const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
-  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  function handleEmailStep(event: FormEvent<HTMLFormElement>) {
+  async function handleEmailStep(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    const trimmedEmail = email.trim()
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setError('Please enter a valid email address.')
       return
     }
+
     setError(null)
     setNotice(null)
-    setStep('details')
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (isSignUp && !name.trim()) return setError('Please enter your name.')
-    if (password.length < MIN_PASSWORD)
-      return setError(`Password must be at least ${MIN_PASSWORD} characters.`)
-
-    setError(null)
     setLoading(true)
-    const trimmedEmail = email.trim()
 
-    const { error: authError } = isSignUp
-      ? await authClient.signUp.email({ email: trimmedEmail, password, name: name.trim() })
-      : await authClient.signIn.email({ email: trimmedEmail, password })
+    const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+      email: trimmedEmail,
+      type: 'sign-in',
+    })
 
-    if (authError) {
+    if (otpError) {
       setLoading(false)
-      setError(
-        isSignUp
-          ? "We couldn't create your account. Try a different email or sign in instead."
-          : 'Incorrect email or password.',
-      )
+      setError(otpError.message || "We couldn't send a verification code. Please try again.")
       return
     }
 
-    router.push(isSignUp ? '/verify-email' : '/chat')
-    router.refresh()
-  }
-
-  const errorMessage = error && (
-    <p id={ids.error} role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  )
-
-  if (step === 'details') {
-    return (
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-        <div className="flex h-10 items-center justify-between gap-3 rounded-md bg-card px-3 shadow-[0_0_0_1px_var(--hairline)]">
-          <span className="truncate text-sm">{email}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setStep('email')
-              setError(null)
-            }}
-            className="flex shrink-0 items-center gap-1 text-sm text-link hover:underline"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Edit
-          </button>
-        </div>
-
-        {isSignUp && (
-          <>
-            <label htmlFor={ids.name} className="sr-only">
-              Name
-            </label>
-            <input
-              id={ids.name}
-              autoComplete="name"
-              autoFocus
-              placeholder="Full Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={inputClass}
-            />
-          </>
-        )}
-
-        <label htmlFor={ids.password} className="sr-only">
-          Password
-        </label>
-        <input
-          id={ids.password}
-          type="password"
-          autoFocus={!isSignUp}
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
-          placeholder={isSignUp ? `Password (${MIN_PASSWORD}+ characters)` : 'Password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-describedby={error ? ids.error : undefined}
-          className={inputClass}
-        />
-
-        {errorMessage}
-
-        <button type="submit" disabled={loading} className={`${primaryButton} mt-1`}>
-          {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Log In'}
-        </button>
-      </form>
-    )
+    router.push(`/verify-email?email=${encodeURIComponent(trimmedEmail)}&mode=${mode}`)
   }
 
   return (
@@ -158,9 +74,13 @@ export function AuthForm({ mode }: { mode: 'sign-up' | 'sign-in' }) {
           aria-describedby={error ? ids.error : undefined}
           className={inputClass}
         />
-        {errorMessage}
-        <button type="submit" className={primaryButton}>
-          Continue with Email
+        {error && (
+          <p id={ids.error} role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={loading} className={primaryButton}>
+          {loading ? 'Sending code...' : 'Continue with Email'}
         </button>
       </form>
 

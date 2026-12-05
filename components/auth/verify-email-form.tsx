@@ -8,20 +8,22 @@ import { OtpInput } from './otp-input'
 
 type VerifyEmailFormProps = {
   email: string
-  initialError?: string
+  mode: 'sign-up' | 'sign-in'
   initialCooldown?: number
+  initialNotice?: string
 }
 
 export function VerifyEmailForm({
   email,
-  initialError,
+  mode,
   initialCooldown = 0,
+  initialNotice,
 }: VerifyEmailFormProps) {
   const router = useRouter()
   const errorId = useId()
   const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(initialError ?? null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(initialNotice ?? null)
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
@@ -45,20 +47,18 @@ export function VerifyEmailForm({
     setNotice(null)
     setVerifying(true)
 
-    const res = await fetch('/api/verify-email/confirm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
+    const { error: authError } = await authClient.signIn.emailOtp({
+      email,
+      otp: code,
     })
 
-    if (!res.ok) {
-      const data = (await res.json().catch(() => null)) as { error?: string } | null
-      setError(data?.error ?? 'Could not verify code. Please try again.')
+    if (authError) {
+      setError('Invalid or expired verification code. Please try again.')
       setVerifying(false)
       return
     }
 
-    router.push('/onboarding')
+    router.push(mode === 'sign-up' ? '/onboarding' : '/chat')
     router.refresh()
   }
 
@@ -68,36 +68,25 @@ export function VerifyEmailForm({
     setNotice(null)
     setResending(true)
 
-    const res = await fetch('/api/verify-email/send', { method: 'POST' })
-    const data = (await res.json().catch(() => null)) as {
-      error?: string
-      cooldownSeconds?: number
-      alreadyVerified?: boolean
-    } | null
+    const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
+      email,
+      type: 'sign-in',
+    })
 
     setResending(false)
 
-    if (data?.alreadyVerified) {
-      router.push('/onboarding')
-      router.refresh()
-      return
-    }
-
-    if (!res.ok) {
-      setError(data?.error ?? 'Unable to resend code right now.')
-      if (data?.cooldownSeconds) setCooldown(data.cooldownSeconds)
+    if (otpError) {
+      setError(otpError.message || 'Unable to resend code right now. Please try again.')
       return
     }
 
     setCode('')
-    setCooldown(data?.cooldownSeconds ?? 30)
-    setNotice(`A new code was sent to ${email}.`)
+    setCooldown(30)
+    setNotice('A new 6-digit code has been sent to your email.')
   }
 
-  async function handleChangeEmail() {
-    await authClient.signOut()
-    router.push('/sign-up')
-    router.refresh()
+  function handleChangeEmail() {
+    router.push(mode === 'sign-in' ? '/sign-in' : '/sign-up')
   }
 
   return (

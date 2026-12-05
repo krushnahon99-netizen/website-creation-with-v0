@@ -12,7 +12,11 @@ export default async function OnboardingPage() {
   if (!session.user.emailVerified) redirect('/verify-email')
   if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
 
-  const firstName = session.user.name.split(' ')[0] || 'there'
+  const rawName = session.user.name?.trim()
+  const firstName =
+    rawName && !rawName.includes('@')
+      ? rawName.split(' ')[0]
+      : session.user.email.split('@')[0] || 'there'
 
   return (
     <main className="flex min-h-svh flex-col items-center bg-background px-6 pt-0 pb-12 sm:pt-9 text-foreground">

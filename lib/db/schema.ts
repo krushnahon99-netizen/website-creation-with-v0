@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, boolean } from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -48,17 +48,6 @@ export const verification = pgTable('verification', {
   expiresAt: timestamp('expiresAt').notNull(),
   createdAt: timestamp('createdAt').defaultNow(),
   updatedAt: timestamp('updatedAt').defaultNow(),
-})
-
-export const emailOtp = pgTable('email_otp', {
-  userId: text('userId').primaryKey(),
-  email: text('email').notNull(),
-  codeHash: text('codeHash').notNull(),
-  expiresAt: timestamp('expiresAt').notNull(),
-  attempts: integer('attempts').notNull().default(0),
-  lastSentAt: timestamp('lastSentAt').notNull().defaultNow(),
-  sendCount: integer('sendCount').notNull().default(1),
-  sendWindowStart: timestamp('sendWindowStart').notNull().defaultNow(),
 })
 
 export const onboarding = pgTable('onboarding', {
