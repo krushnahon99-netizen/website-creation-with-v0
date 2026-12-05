@@ -47,6 +47,11 @@ export async function sendOtpEmail(to: string, code: string): Promise<SendResult
     if (!res.ok) {
       const body = await res.text().catch(() => '')
       console.error('[otp] Resend rejected email:', res.status, body)
+      if (res.status === 403 && from === DEFAULT_SENDER) {
+        console.error(
+          '[otp] The default resend.dev sender can only email your own Resend account. Verify a domain in Resend and set RESEND_FROM_EMAIL to send to any address.',
+        )
+      }
       return { ok: false, error: "We couldn't send the email. Please try again in a moment." }
     }
     return { ok: true }

@@ -16,7 +16,7 @@ export default async function VerifyEmailPage() {
     redirect((await hasCompletedOnboarding(session.user.id)) ? '/chat' : '/onboarding')
   }
 
-  const otpResult = await issueEmailOtp(session.user.id, session.user.email)
+  const otpResult = await issueEmailOtp(session.user.id, session.user.email, { onlyIfMissing: true })
 
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
@@ -35,7 +35,6 @@ export default async function VerifyEmailPage() {
           <div className="mt-6 w-full">
             <VerifyEmailForm
               email={session.user.email}
-              initialCode={otpResult.ok ? otpResult.code : undefined}
               initialError={otpResult.ok ? undefined : otpResult.error}
               initialCooldown={otpResult.cooldownSeconds ?? 0}
             />

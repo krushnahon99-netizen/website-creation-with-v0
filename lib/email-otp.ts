@@ -12,7 +12,7 @@ const MAX_SENDS_PER_WINDOW = 5
 const SEND_WINDOW_MS = 60 * 60 * 1000
 
 type IssueResult =
-  | { ok: true; cooldownSeconds: number; code?: string; deliveredViaEmail: boolean }
+  | { ok: true; cooldownSeconds: number }
   | { ok: false; error: string; cooldownSeconds?: number }
 
 function hashCode(userId: string, code: string) {
@@ -47,7 +47,7 @@ export async function issueEmailOtp(
     const active = existing.expiresAt.getTime() > now && existing.attempts < MAX_ATTEMPTS
 
     if (onlyIfMissing && active && existing.email === email) {
-      return { ok: true, cooldownSeconds: secondsUntil(cooldownEnds), deliveredViaEmail: false }
+      return { ok: true, cooldownSeconds: secondsUntil(cooldownEnds) }
     }
     if (cooldownEnds.getTime() > now) {
       const wait = secondsUntil(cooldownEnds)
@@ -85,12 +85,19 @@ export async function issueEmailOtp(
 
   const delivery = await sendOtpEmail(email, code)
 
-  return {
-    ok: true,
-    cooldownSeconds: RESEND_COOLDOWN_SECONDS,
-    deliveredViaEmail: delivery.ok,
-    code,
+  if (!delivery.ok) {
+    // Undo the write so a failed delivery neither burns the user's send quota
+    // nor invalidates a code they already received.
+    if (existing) {
+      const { userId: _userId, ...previous } = existing
+      await db.update(emailOtp).set(previous).where(eq(emailOtp.userId, userId))
+    } else {
+      await db.delete(emailOtp).where(eq(emailOtp.userId, userId))
+    }
+    return { ok: false, error: delivery.error }
   }
+
+  return { ok: true, cooldownSeconds: RESEND_COOLDOWN_SECONDS }
 }
 
 export async function verifyEmailOtp(userId: string, rawCode: string) {
