@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
@@ -27,6 +27,7 @@ export function VerifyEmailForm({
   const [cooldown, setCooldown] = useState(initialCooldown)
   const [verifying, setVerifying] = useState(false)
   const [resending, setResending] = useState(false)
+  const verifyingRef = useRef(false)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -36,12 +37,26 @@ export function VerifyEmailForm({
     return () => window.clearInterval(timer)
   }, [cooldown])
 
-  async function handleVerify(event: FormEvent<HTMLFormElement>) {
+  function handleVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (code.length !== 6) {
       setError('Enter the full 6-digit code sent to your email.')
       return
     }
+    void verifyCode(code)
+  }
+
+  function handleCodeChange(next: string) {
+    setCode(next)
+    if (error) setError(null)
+    if (next.length === 6 && next !== code) {
+      void verifyCode(next)
+    }
+  }
+
+  async function verifyCode(otp: string) {
+    if (verifyingRef.current) return
+    verifyingRef.current = true
 
     setError(null)
     setNotice(null)
@@ -49,10 +64,11 @@ export function VerifyEmailForm({
 
     const { error: authError } = await authClient.signIn.emailOtp({
       email,
-      otp: code,
+      otp,
     })
 
     if (authError) {
+      verifyingRef.current = false
       setError('Invalid or expired verification code. Please try again.')
       setVerifying(false)
       return
@@ -106,10 +122,7 @@ export function VerifyEmailForm({
       <form onSubmit={handleVerify} noValidate className="flex flex-col gap-4">
         <OtpInput
           value={code}
-          onChange={(next) => {
-            setCode(next)
-            if (error) setError(null)
-          }}
+          onChange={handleCodeChange}
           disabled={verifying}
           invalid={Boolean(error)}
           errorId={errorId}
