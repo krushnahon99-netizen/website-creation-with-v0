@@ -57,6 +57,9 @@ export const onboarding = pgTable('onboarding', {
   role: text('role').notNull(),
   goal: text('goal').notNull(),
   experience: text('experience'),
+  phoneNumber: text('phoneNumber'),
+  phoneVerifiedAt: timestamp('phoneVerifiedAt'),
+  handle: text('handle'),
   termsAcceptedAt: timestamp('termsAcceptedAt'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 })

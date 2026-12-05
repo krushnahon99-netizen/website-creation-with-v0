@@ -1,6 +1,8 @@
 import { betterAuth } from 'better-auth'
+import { emailOTP } from 'better-auth/plugins'
 import { headers } from 'next/headers'
 import { pool } from '@/lib/db'
+import { setDevOtp } from '@/lib/dev-otp-store'
 
 export const auth = betterAuth({
   database: pool,
@@ -15,6 +17,39 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: true,
   },
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 600,
+      async sendVerificationOTP({ email, otp }) {
+        let delivered = false
+        if (process.env.RESEND_API_KEY) {
+          try {
+            const from = process.env.RESEND_FROM_EMAIL ?? 'v0 <onboarding@resend.dev>'
+            const res = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from,
+                to: [email],
+                subject: `${otp} is your Vercel verification code`,
+                text: `Your Vercel verification code for v0 is ${otp}. It expires in 10 minutes.`,
+              }),
+            })
+            delivered = res.ok
+          } catch {
+            delivered = false
+          }
+        }
+        if (!delivered) {
+          setDevOtp(email, otp)
+        }
+      },
+    }),
+  ],
   trustedOrigins: [
     ...(process.env.NODE_ENV === 'development'
       ? [
