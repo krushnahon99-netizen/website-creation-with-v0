@@ -19,6 +19,7 @@ export const auth = betterAuth({
     ...(process.env.NODE_ENV === 'development'
       ? [
           'http://localhost:3000',
+          'https://workspace-hawarqsz-def5fc4029acd013.v0.build',
           ...(process.env.V0_RUNTIME_URL ? [process.env.V0_RUNTIME_URL] : []),
           ...(process.env.V0_DEV_APP_URL ? [process.env.V0_DEV_APP_URL] : []),
           ...(process.env.V0_BUILD_URL ? [process.env.V0_BUILD_URL] : []),
@@ -27,6 +28,7 @@ export const auth = betterAuth({
       : []),
     ...(process.env.NODE_ENV === 'production'
       ? [
+          'https://website-creation-with-v0-hazel.vercel.app',
           ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
           ...(process.env.VERCEL_PROJECT_PRODUCTION_URL
             ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`]
