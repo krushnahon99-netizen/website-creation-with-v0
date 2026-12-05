@@ -34,6 +34,8 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-link: var(--link);
+  --color-subtle: var(--subtle);
+  --color-hairline: var(--hairline);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -43,37 +45,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Values measured from v0.app (light theme). */
+/* Values measured from v0.app (dark theme). */
 :root {
-  color-scheme: light;
-  --background: #fafafa;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --secondary: #f2f2f2;
-  --secondary-foreground: #171717;
-  --muted: #f2f2f2;
-  --muted-foreground: #4d4d4d;
-  --accent: #ebebeb;
-  --accent-foreground: #171717;
-  --destructive: #da2f35;
-  --border: #ebebeb;
-  --input: #c9c9c9;
-  --ring: #a8a8a8;
-  --link: #0072f5;
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ededed;
+  --card: #0a0a0a;
+  --card-foreground: #ededed;
+  --popover: #0a0a0a;
+  --popover-foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #a1a1a1;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #ff6166;
+  --border: #1f1f1f;
+  --input: #454545;
+  --ring: #8f8f8f;
+  --link: #52a8ff;
+  --subtle: #8f8f8f;
+  --hairline: #2e2e2e;
   --radius: 0.5rem;
-  --sidebar: #fafafa;
-  --sidebar-foreground: #171717;
-  --sidebar-primary: #171717;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ebebeb;
-  --sidebar-accent-foreground: #171717;
-  --sidebar-border: #ebebeb;
-  --sidebar-ring: #a8a8a8;
+  --sidebar: #000000;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #ededed;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #1f1f1f;
+  --sidebar-ring: #8f8f8f;
 }
 
 @layer base {

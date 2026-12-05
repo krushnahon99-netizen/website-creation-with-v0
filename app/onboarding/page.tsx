@@ -14,7 +14,7 @@ export default async function OnboardingPage() {
   const firstName = session.user.name.split(' ')[0]
 
   return (
-    <main className="flex min-h-svh flex-col items-center bg-background px-6 pt-9 pb-12 text-foreground">
+    <main className="flex min-h-svh flex-col items-center bg-background px-6 pt-0 pb-12 sm:pt-9 text-foreground">
       <div className="flex w-full max-w-[480px] flex-col items-center">
         <V0LogoBadge className="size-20" />
         <h1 className="mt-4 text-center text-[32px] leading-10 font-semibold tracking-[-0.96px]">

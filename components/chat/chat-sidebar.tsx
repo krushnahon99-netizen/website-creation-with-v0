@@ -41,7 +41,7 @@ export function ChatSidebar({ name, email }: { name: string; email: string }) {
       </nav>
 
       <div className="mt-6 flex flex-col gap-1 px-4">
-        <p className="text-xs font-medium text-[#8f8f8f]">Recent Chats</p>
+        <p className="text-xs font-medium text-subtle">Recent Chats</p>
         <p className="text-sm leading-relaxed text-muted-foreground">No chats yet.</p>
       </div>
 
