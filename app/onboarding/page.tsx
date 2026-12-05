@@ -1,0 +1,32 @@
+import { redirect } from 'next/navigation'
+import { getSession } from '@/lib/auth'
+import { hasCompletedOnboarding } from '@/lib/onboarding'
+import { V0LogoBadge } from '@/components/v0-logo'
+import { OnboardingForm } from '@/components/onboarding/onboarding-form'
+
+export const metadata = { title: 'Welcome to v0' }
+
+export default async function OnboardingPage() {
+  const session = await getSession()
+  if (!session?.user) redirect('/sign-in')
+  if (await hasCompletedOnboarding(session.user.id)) redirect('/chat')
+
+  const firstName = session.user.name.split(' ')[0]
+
+  return (
+    <main className="flex min-h-svh flex-col items-center bg-background px-6 pt-9 pb-12 text-foreground">
+      <div className="flex w-full max-w-[480px] flex-col items-center">
+        <V0LogoBadge className="size-20" />
+        <h1 className="mt-4 text-center text-[32px] leading-10 font-semibold tracking-[-0.96px]">
+          Welcome, {firstName}
+        </h1>
+        <p className="mt-2 text-center text-base leading-6">
+          Tell us a bit about yourself to personalize v0.
+        </p>
+        <div className="mt-8 w-full">
+          <OnboardingForm />
+        </div>
+      </div>
+    </main>
+  )
+}
