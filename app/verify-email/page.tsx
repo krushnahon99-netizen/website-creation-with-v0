@@ -2,11 +2,11 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { getNextStepPath } from '@/lib/phone-step'
-import { V0LogoBadge } from '@/components/v0-logo'
+import { KrushnaLogoBadge } from '@/components/krushna-logo'
 import { VerifyEmailForm } from '@/components/auth/verify-email-form'
 import { SignOutLink } from '@/components/auth/sign-out-link'
 
-export const metadata = { title: 'Verify your email — v0' }
+export const metadata = { title: 'Verify your email — Krushna' }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -33,10 +33,10 @@ export default async function VerifyEmailPage({
 
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <main className="flex flex-1 flex-col items-center px-6 pt-0 pb-12 sm:pt-9">
+      <main className="flex flex-1 flex-col items-center px-6 pt-6 pb-12 sm:pt-9">
         <div className="flex w-full max-w-80 flex-col items-center">
-          <Link href="/" aria-label="v0 home" className="rounded-full">
-            <V0LogoBadge className="size-20" />
+          <Link href="/" aria-label="Krushna home" className="rounded-lg">
+            <KrushnaLogoBadge />
           </Link>
           <h1 className="mt-4 text-center text-[32px] leading-10 font-semibold tracking-[-0.96px]">
             Verify your email

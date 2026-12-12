@@ -13,7 +13,7 @@ import {
   Paperclip,
   RefreshCw,
 } from 'lucide-react'
-import { V0Logo } from '@/components/v0-logo'
+import { KrushnaLogo } from '@/components/krushna-logo'
 import { SignOutButton } from './sign-out-button'
 
 const suggestions = [
@@ -29,7 +29,7 @@ export function ChatHome() {
   return (
     <main className="flex min-w-0 flex-1 flex-col">
       <header className="flex h-14 items-center justify-between px-4 md:hidden">
-        <V0Logo className="h-[18px] w-auto" />
+        <KrushnaLogo />
         <SignOutButton />
       </header>
 
@@ -43,14 +43,14 @@ export function ChatHome() {
           className="mt-4 flex w-full max-w-[690px] flex-col rounded-xl border border-input bg-card px-3 pt-3 pb-3 transition-shadow focus-within:ring-4 focus-within:ring-ring/25"
         >
           <label htmlFor="prompt" className="sr-only">
-            Ask v0 to build
+            Ask Krushna to build
           </label>
           <textarea
             id="prompt"
             rows={2}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask v0 to build..."
+            placeholder="Ask Krushna to build..."
             className="min-h-[54px] w-full resize-none bg-transparent px-1 text-sm leading-5 text-foreground placeholder:text-subtle outline-none"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
@@ -67,7 +67,7 @@ export function ChatHome() {
                 className="flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[13px] font-medium text-muted-foreground hover:bg-secondary"
               >
                 <Box className="size-4" aria-hidden="true" />
-                v0 Max
+                Krushna Max
                 <ChevronDown className="size-3.5" aria-hidden="true" />
               </button>
             </div>

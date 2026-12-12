@@ -9,8 +9,8 @@ export default async function SignUpPage() {
 
   return (
     <AuthShell
-      title="Sign up for v0"
-      subtitle="Sign up for v0 using your email address."
+      title="Sign up for Krushna"
+      subtitle="Sign up for Krushna using your email address."
       switchPrompt="Already have an account?"
       switchLabel="Sign In"
       switchHref="/sign-in"

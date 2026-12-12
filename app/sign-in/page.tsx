@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { AuthForm } from '@/components/auth/auth-form'
 
-export const metadata = { title: 'Log in to v0' }
+export const metadata = { title: 'Log in to Krushna' }
 
 export default async function SignInPage() {
   const session = await getSession()
@@ -11,8 +11,8 @@ export default async function SignInPage() {
 
   return (
     <AuthShell
-      title="Log in to v0"
-      subtitle="Log in to v0 using your email address."
+      title="Log in to Krushna"
+      subtitle="Log in to Krushna using your email address."
       switchPrompt="Don't have an account?"
       switchLabel="Sign Up"
       switchHref="/sign-up"
