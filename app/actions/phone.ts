@@ -83,7 +83,7 @@ export async function sendPhoneCode(rawPhone: string): Promise<PhoneActionResult
     expiresAt: new Date(Date.now() + CODE_TTL_MS),
   })
 
-  const sent = await sendSms(phone.number, `Your v0 verification code is ${code}`)
+  const sent = await sendSms(phone.number, `Your Krushna verification code is ${code}`)
   if (!sent.ok) {
     await db.delete(verification).where(eq(verification.identifier, identifier))
     return sent

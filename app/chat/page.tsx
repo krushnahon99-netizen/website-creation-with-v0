@@ -4,7 +4,7 @@ import { hasCompletedOnboarding } from '@/lib/onboarding'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import { ChatHome } from '@/components/chat/chat-home'
 
-export const metadata = { title: 'v0' }
+export const metadata = { title: 'Krushna' }
 
 export default async function ChatPage() {
   const session = await getSession()

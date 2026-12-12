@@ -78,5 +78,6 @@ export const auth = betterAuth({
 })
 
 export async function getSession() {
+  if (!process.env.DATABASE_URL) return null
   return auth.api.getSession({ headers: await headers() })
 }

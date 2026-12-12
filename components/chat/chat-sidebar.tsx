@@ -1,5 +1,5 @@
 import { FolderClosed, LayoutGrid, Plus, Search, Users } from 'lucide-react'
-import { V0Logo } from '@/components/v0-logo'
+import { KrushnaLogo } from '@/components/krushna-logo'
 import { SignOutButton } from './sign-out-button'
 
 const nav = [
@@ -16,8 +16,8 @@ export function ChatSidebar({ name, email }: { name: string; email: string }) {
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
       <div className="flex h-14 items-center px-4">
-        <a href="/chat" aria-label="v0 home" className="rounded-sm">
-          <V0Logo className="h-[18px] w-auto" />
+        <a href="/chat" aria-label="Krushna home" className="rounded-sm">
+          <KrushnaLogo />
         </a>
       </div>
 

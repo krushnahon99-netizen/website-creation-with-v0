@@ -255,7 +255,7 @@ export function OnboardingForm({ defaultWorkspaceName }: OnboardingFormProps) {
             ) : (
               <>
                 <Check className="size-4" aria-hidden="true" />
-                Start building with v0
+                Start building with Krushna
               </>
             )}
           </button>

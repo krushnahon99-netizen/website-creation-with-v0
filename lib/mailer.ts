@@ -8,7 +8,7 @@ type OtpEmail = { to: string; subject: string; text: string; html: string }
 const NOT_CONFIGURED = 'Email delivery is not configured yet. Please try again later.'
 const SEND_FAILED = "We couldn't send the email. Please try again in a moment."
 
-const DEFAULT_RESEND_SENDER = 'v0 <onboarding@resend.dev>'
+const DEFAULT_RESEND_SENDER = 'Krushna <onboarding@resend.dev>'
 const SENDER_PATTERN = /^(?:[^<>]+<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/
 
 let gmailTransport: Transporter | undefined
@@ -22,7 +22,7 @@ function getGmailTransport(user: string, pass: string) {
 }
 
 async function sendWithGmail(user: string, appPassword: string, email: OtpEmail): Promise<SendResult> {
-  const senderName = process.env.MAIL_FROM_NAME?.trim() || 'v0'
+  const senderName = process.env.MAIL_FROM_NAME?.trim() || 'Krushna'
   try {
     await getGmailTransport(user, appPassword.replace(/\s/g, '')).sendMail({
       from: { name: senderName, address: user },
@@ -77,13 +77,13 @@ function buildOtpEmail(to: string, code: string): OtpEmail {
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`
   return {
     to,
-    subject: `${code} is your v0 verification code`,
-    text: `Your v0 verification code is ${code}.\n\nIt expires in 10 minutes. If you didn't request this, you can ignore this email.`,
+    subject: `${code} is your Krushna verification code`,
+    text: `Your Krushna verification code is ${code}.\n\nIt expires in 10 minutes. If you didn't request this, you can ignore this email.`,
     html: `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#171717">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:40px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:12px;border:1px solid #e5e5e5;padding:32px">
 <tr><td style="font-size:20px;font-weight:600;padding-bottom:8px">Verify your email</td></tr>
-<tr><td style="font-size:15px;line-height:24px;color:#525252;padding-bottom:24px">Enter this code to finish creating your v0 account.</td></tr>
+<tr><td style="font-size:15px;line-height:24px;color:#525252;padding-bottom:24px">Enter this code to finish creating your Krushna account.</td></tr>
 <tr><td align="center" style="font-family:ui-monospace,Menlo,monospace;font-size:32px;font-weight:600;letter-spacing:6px;background:#f5f5f5;border-radius:8px;padding:16px">${spaced}</td></tr>
 <tr><td style="font-size:13px;line-height:20px;color:#737373;padding-top:24px">This code expires in 10 minutes. If you didn&#39;t request it, you can safely ignore this email.</td></tr>
 </table></td></tr></table></body></html>`,
